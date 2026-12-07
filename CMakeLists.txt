@@ -106,10 +106,28 @@ set(platform_sources
 	src/ucontext/generic/swapcontext.c
 )
 
+# The ppc slice (opt-in, see cmake/darling_ppc.cmake): the same C files, the OSAtomic functions in C,
+# and the setjmp family in assembly. The rest of the per-architecture assembly (_sigtramp, the
+# ucontext routines, cache control) has no ppc version yet.
+set(platform_ppc_sources
+	${platform_sources}
+	src/atomics/ppc/OSAtomic.c
+	src/atomics/ppc/atomic_8.c
+	src/cachecontrol/ppc/cache.c
+	src/setjmp/ppc/_setjmp.s
+	src/setjmp/ppc/setjmp.s
+	src/setjmp/ppc/_longjmp.s
+	src/setjmp/ppc/longjmp.s
+)
+
 set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_platform.dylib")
 # x86Sim: public string/memory exports for the iOS simulator runtime (shared library only)
 set_source_files_properties(src/simcompat/simcompat.c PROPERTIES COMPILE_FLAGS "-fno-builtin")
-add_circular(platform FAT
+add_circular(platform FAT PPC
+	PPC_SIBLINGS system_kernel
+	PPC_SOURCES ${platform_ppc_sources}
+	# the C library names of the string functions (the Intel slices have them in assembly)
+	PPC_LINK_OPTIONS -alias_list ${CMAKE_CURRENT_SOURCE_DIR}/xcodeconfig/libplatform.aliases -alias_list ${CMAKE_CURRENT_SOURCE_DIR}/xcodeconfig/libplatform-ppc.aliases
 	SOURCES ${platform_sources} src/simcompat/simcompat.c
 	OBJECTS ${platform_arch_objects}
 	LINK_FLAGS "-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/xcodeconfig/libplatform.aliases"
@@ -130,6 +148,11 @@ foreach (arch IN LISTS DARLING_ARCHS)
 	add_dependencies(platform_static_${arch} ranlib ${APPLE_TARGET_TRIPLET_PRIMARY}-ar lipo)
 endforeach ()
 darling_lipo_static_library_slices(platform_static ${DARLING_ARCHS})
+# the same for the ppc dyld (the C library names of the string functions are aliases its link adds)
+if (DARLING_PPC)
+	darling_ppc_static_library(platform_static SOURCES ${platform_ppc_sources}
+		DEFINITIONS -DVARIANT_STATIC COMPILE_OPTIONS -fvisibility=hidden)
+endif ()
 
 install(TARGETS platform DESTINATION libexec/darling/usr/lib/system)
 
