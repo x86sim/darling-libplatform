@@ -53,12 +53,4 @@ EXPORT char* strstr(const char* s1, const char* s2) { return _platform_strstr(s1
 
 // memset itself is defined in string/generic/bzero.c
 
-// Returns nonzero if the 8-byte-aligned buffer contains any nonzero byte
-EXPORT unsigned long _platform_memcmp_zero_aligned8(const void* s, size_t n)
-{
-	const uint64_t* p = (const uint64_t*) s;
-	for (size_t i = 0; i < n / 8; i++)
-		if (p[i])
-			return 1;
-	return 0;
-}
+// _platform_memcmp_zero_aligned8 is in string/generic/memcmp_zero.c
