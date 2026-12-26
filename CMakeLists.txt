@@ -107,10 +107,10 @@ set(platform_sources
 )
 
 # The ppc slice (opt-in, see cmake/darling_ppc.cmake): the same C files, the OSAtomic functions in C,
-# and the setjmp family in assembly. The rest of the per-architecture assembly (_sigtramp, the
-# ucontext routines, cache control) has no ppc version yet.
+# memmove/memset/bzero of its own, and the setjmp and ucontext routines in assembly. _sigtramp has no ppc version yet.
 set(platform_ppc_sources
 	${platform_sources}
+	src/string/ppc/string.c
 	src/atomics/ppc/OSAtomic.c
 	src/atomics/ppc/atomic_8.c
 	src/cachecontrol/ppc/cache.c
@@ -118,7 +118,13 @@ set(platform_ppc_sources
 	src/setjmp/ppc/setjmp.s
 	src/setjmp/ppc/_longjmp.s
 	src/setjmp/ppc/longjmp.s
+	src/ucontext/ppc/_ctx_start.S
+	src/ucontext/ppc/getcontext.S
+	src/ucontext/ppc/_setcontext.S
 )
+
+# its loops must not become calls to the functions they implement
+set_source_files_properties(src/string/ppc/string.c PROPERTIES PPC_COMPILE_FLAGS "-fno-builtin -fno-tree-loop-distribute-patterns")
 
 set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_platform.dylib")
 # x86Sim: public string/memory exports for the iOS simulator runtime (shared library only)
